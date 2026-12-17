@@ -530,6 +530,34 @@ class SchemaKeywordsChecks(unittest.TestCase):
         self.assertEqual(found, {("2019", "$schema"), ("2019", "minimum")})
 
 
+@unittest.skipIf(jsonschema is None, "jsonschema library not installed")
+class FixtureSchemaChecks(unittest.TestCase):
+    def test_retrieval_uris_require_a_scheme(self):
+        schema = load(VALIDATION_SCHEMA_PATH)
+        validator = jsonschema.validators.validator_for(schema)(schema)
+        for uri, valid in (
+            ("relative.json", False),
+            ("//example.com/schema", False),
+            ("https://example.com/schema", True),
+            ("urn:example:schema", True),
+        ):
+            with self.subTest(uri=uri):
+                fixture = {
+                    "description": "Retrieval URI",
+                    "tests": [{
+                        "description": "An external schema",
+                        "schema": True,
+                        "externalSchemas": {uri: True},
+                        "tests": [{
+                            "description": "A valid instance",
+                            "data": None,
+                            "valid": True,
+                        }],
+                    }],
+                }
+                self.assertEqual(validator.is_valid(fixture), valid)
+
+
 class ValidationSuiteChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
